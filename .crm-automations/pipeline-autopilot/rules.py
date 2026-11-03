@@ -39,6 +39,7 @@ COMMENTARY_FIELDS = {
     "reasonForProgress",
     "meetingFindings",
     "notes",
+    "feedback",            # Fulfillment: client/partner feedback, free text (added 2026-11-03)
 }
 
 # Stages whose name marks a meeting, used to decide whether meetingOutcome is meaningful here.

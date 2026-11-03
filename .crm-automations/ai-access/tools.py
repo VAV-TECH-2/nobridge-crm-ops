@@ -19,6 +19,7 @@ import datetime
 import json
 import os
 import sqlite3
+import time
 
 import deps  # noqa: F401
 import bizdays
@@ -145,13 +146,14 @@ def tool_reference():
 
 # ── shared helpers ─────────────────────────────────────────────────────────────────────────────
 
-_COLS = {}
+_COLS = {}     # side -> (loaded_at, {column names}); expires like crm.py's metadata cache
 
 
 def _cols(side):
-    if side not in _COLS:
-        _COLS[side] = {c["name"] for c in evidence.columns(side)}
-    return _COLS[side]
+    hit = _COLS.get(side)
+    if hit is None or time.monotonic() - hit[0] >= crm._TTL:
+        hit = _COLS[side] = (time.monotonic(), {c["name"] for c in evidence.columns(side)})
+    return hit[1]
 
 
 def _has(side, col):

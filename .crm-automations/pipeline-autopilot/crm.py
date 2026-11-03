@@ -16,6 +16,7 @@ Writes go through REST PATCH, which is the path the v2 migration actually used i
 Intelligence uses (Sales Engine VM/src/callintel/twentyNotes.ts:43-47).
 """
 import json
+import time
 
 import twclient as tw
 
@@ -59,8 +60,12 @@ BOARDS = {
     },
 }
 
-_OBJECT_IDS = None
-_FIELDS = {}
+# Metadata caches expire. AI Access is a long-running service: a field added in Twenty after it
+# started was invisible to its schema and refused on write ("no such field") until a restart —
+# Fulfillment's `feedback`, 2026-11-03. The autopilot is an hourly oneshot, so this never bites it.
+_TTL = 300
+_OBJECT_IDS = None      # (loaded_at, {nameSingular: id})
+_FIELDS = {}            # obj -> (loaded_at, {fieldName: meta})
 
 _OBJ_Q = 'query{ objects(paging:{first:200}){ edges{ node{ id nameSingular } } } }'
 # The ROOT fields query. See the module docstring for why the nested form is unusable.
@@ -69,22 +74,22 @@ _FLD_Q = ("query F($f: FieldFilter){ fields(paging:{first:500}, filter:$f){"
           " pageInfo{ hasNextPage } } }")
 
 
+def _fresh(entry):
+    return entry is not None and time.monotonic() - entry[0] < _TTL
+
+
 def object_ids():
     global _OBJECT_IDS
-    if _OBJECT_IDS is None:
+    if not _fresh(_OBJECT_IDS):
         data = tw.gql_checked(_OBJ_Q, metadata=True)
-        _OBJECT_IDS = {n["node"]["nameSingular"]: n["node"]["id"]
-                       for n in data["objects"]["edges"]}
-    return _OBJECT_IDS
+        _OBJECT_IDS = (time.monotonic(), {n["node"]["nameSingular"]: n["node"]["id"]
+                                          for n in data["objects"]["edges"]})
+    return _OBJECT_IDS[1]
 
 
 def fields(side):
     """{fieldName: {label, type, options:[values], defaultValue, nullable}} for one board, live."""
-    if side in _FIELDS:
-        return _FIELDS[side]
-    out = fields_for_object(BOARDS[side]["object"])
-    _FIELDS[side] = out
-    return out
+    return fields_for_object(BOARDS[side]["object"])
 
 
 def fields_for_object(obj):
@@ -94,8 +99,8 @@ def fields_for_object(obj):
     Company's clientType options and Person's shape) gets the same query rather than writing its own
     and rediscovering the nested-form trap in the module docstring the hard way.
     """
-    if obj in _FIELDS:
-        return _FIELDS[obj]
+    if _fresh(_FIELDS.get(obj)):
+        return _FIELDS[obj][1]
     oid = object_ids().get(obj)
     if not oid:
         raise RuntimeError("object %r not found in metadata" % obj)
@@ -115,7 +120,7 @@ def fields_for_object(obj):
             "default": n.get("defaultValue"),
             "nullable": n.get("isNullable"),
         }
-    _FIELDS[obj] = out
+    _FIELDS[obj] = (time.monotonic(), out)
     return out
 
 
