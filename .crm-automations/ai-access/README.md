@@ -83,7 +83,7 @@ still spends the day's allowance so the hourly run does not move the same deal a
 ./deploy-ai-access.sh --enable        # from Git Bash on Windows, never PowerShell
 
 # a token per person; printed once, only the hash is stored
-ssh azureuser@20.189.126.94 'cd /opt/nobridge-ai-access && sudo python3 tokens.py --issue you@nobridge.co --scope write'
+ssh hostinger 'cd /opt/nobridge-ai-access && python3 tokens.py --issue you@nobridge.co --scope write'
 ```
 
 - **Claude** — Settings → Connectors → Add custom connector → paste the `/ai/mcp/<token>` URL. No

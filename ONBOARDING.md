@@ -98,13 +98,13 @@ This places the live API token and credential-bearing scripts into
 that is correct. Do not add them.** Delete the zip afterwards.
 
 You also need, outside this folder (ask the team lead):
-- **VM SSH key** → `~/.ssh/id_rsa` (Mac) / `%USERPROFILE%\.ssh\id_rsa` (Windows). Without it, nothing that touches the VM works.
+- **Server SSH key** → `~/.ssh/hostinger_vps` plus a `Host hostinger` entry in `~/.ssh/config` (HostName 177.202.252.156, User root, IdentitiesOnly yes). Since 2026-12-01 the CRM runs on that shared Hostinger VPS; the old Azure VM key no longer reaches anything live.
 - Sales Engine source → `Desktop/Nobridge Software/sales-engine-vm` and Finance source → `Desktop/Nobridge Software/Nobridge Finance/nobridge-finance` (separate repos — see README §7).
 
 ## 5. Verify
 
 ```bash
-ssh azureuser@20.189.126.94 "echo ok && sudo docker ps --format '{{.Names}}'"
+ssh hostinger "echo ok && docker ps --format '{{.Names}}' | grep -E 'twenty|nobridge'"
 gh repo view VAV-TECH-2/CRM
 curl -I https://crm.nobridge.co && curl -I https://fin.nobridge.co && curl -I https://node.nobridge.co
 ```

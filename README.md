@@ -56,7 +56,7 @@ This folder contains, for those properties:
  crm.nobridge.co       fin.nobridge.co          node.nobridge.co
         │                     │                        │
         ▼                     ▼                        ▼
-   127.0.0.1:3000       127.0.0.1:3100          127.0.0.1:3200  ← dashboard
+   127.0.0.1:3400       127.0.0.1:3410          127.0.0.1:3420  ← dashboard
    Twenty server        Nobridge Finance         127.0.0.1:3300  ← /ai/* AI Access
         │               (Next.js)                (dashboard.py · server.py)
         │                                        (127.0.0.1:8080 = the sales-engine
@@ -69,11 +69,15 @@ This folder contains, for those properties:
            (v16)
    (compose project "twenty", dir /home/azureuser/twenty)
 
-  Azure VM: vm-twenty-crm  ·  20.189.126.94  ·  size B2als_v2
-  Login:    ssh azureuser@20.189.126.94   (key auth, passwordless sudo)
+  Server:   since 2026-12-01 the shared Hostinger VPS nobridge-jkt1 (Jakarta) · 177.202.252.156
+            Login: ssh hostinger (root, key auth; alias in ~/.ssh/config). Same paths as before.
+            Host ports: Twenty 3400 · Finance 3410 · Ops 3420 · AI Access 3300 · Sales Engine 8080.
+            Files: deploy/hostinger/ (Caddy site, compose files, README).
+  Retired:  Azure VM vm-twenty-crm · 20.189.126.94 · frozen 2026-12-01 (units masked, compose files
+            renamed, containers --restart=no). Never deploy there.
 ```
 
-**Containers** (via `sudo docker ps` on the VM): `twenty-server-1`, `twenty-worker-1`, `twenty-db-1` (Postgres 16), a Redis container, plus the isolated `nobridge-finance` project (app + `finance-db` Postgres 17).
+**Containers** (via `docker ps` on the server): `twenty-server-1`, `twenty-worker-1`, `twenty-db-1` (Postgres 16), a Redis container, plus the isolated `nobridge-finance` project (app + `finance-db` Postgres 17).
 
 **Everything we run outside the stock CRM** — 13 jobs and services, all of them documented in plain language with flow diagrams at **node.nobridge.co → Automations → (any card) → How it works**. That tab is the source of truth for *how* each one works; the table below is just the inventory and where each is triggered from.
 
@@ -264,7 +268,7 @@ Setup checklist (details in ONBOARDING.md):
    - Docker Desktop **only** if building images locally (normally not needed)
 5. **Verify access:**
    ```bash
-   ssh azureuser@20.189.126.94 "echo ok && sudo docker ps --format '{{.Names}}'"
+   ssh hostinger "echo ok && docker ps --format '{{.Names}}' | grep -E 'twenty|nobridge'"
    gh repo view VAV-TECH-2/CRM
    curl -I https://crm.nobridge.co && curl -I https://fin.nobridge.co && curl -I https://node.nobridge.co
    ```

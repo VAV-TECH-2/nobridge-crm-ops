@@ -3,7 +3,7 @@
 Dual-mode on purpose, because this code runs in two places:
 
   ON THE VM (the live path)   token read from /home/azureuser/sales-engine/.env, requests to
-                              http://127.0.0.1:3000. Same as .crm-automations/clienttype-sync/
+                              http://127.0.0.1:3400. Same as .crm-automations/clienttype-sync/
                               sync.py:54-58 — the engine .env is the de-facto credential store for
                               everything on that box.
   ON A LAPTOP (dry runs)      token minted in-process from APP_SECRET, fetched over SSH so the
@@ -33,11 +33,11 @@ if hasattr(sys.stdout, "reconfigure"):
 
 WORKSPACE_ID = "4997fc5b-3a7a-4b88-9af6-7e97cda53693"
 API_KEY_ID = "c28fcffa-169a-46b5-9585-e2e209851b0f"   # "Look-Up Integration" -> Admin role
-VM = "azureuser@20.189.126.94"
+VM = "hostinger"  # ssh alias: root@177.202.252.156, the Hostinger VPS (since 2026-12-01)
 ENGINE_ENV = "/home/azureuser/sales-engine/.env"
 
 REMOTE_HOST = "https://app.nobridge.co"
-LOCAL_HOST = "http://127.0.0.1:3000"
+LOCAL_HOST = "http://127.0.0.1:3400"
 
 # Twenty's own rate limit. 0.7s ~= 85 req/min against a 100/60s cap that is shared workspace-wide.
 MIN_INTERVAL = float(os.environ.get("AUTOPILOT_THROTTLE", "0.7"))

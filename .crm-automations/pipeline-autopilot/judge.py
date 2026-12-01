@@ -28,7 +28,7 @@ import rules
 import spec
 
 ENGINE_ENV = "/home/azureuser/sales-engine/.env"
-VM = "azureuser@20.189.126.94"
+VM = "hostinger"  # ssh alias: root@177.202.252.156, the Hostinger VPS (since 2026-12-01)
 TIMEOUT = int(os.environ.get("AUTOPILOT_LLM_TIMEOUT", "90"))
 MAX_COMPLETION_TOKENS = int(os.environ.get("AUTOPILOT_MAX_COMPLETION_TOKENS", "8000"))
 

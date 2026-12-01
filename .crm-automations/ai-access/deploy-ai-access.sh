@@ -13,7 +13,7 @@
 # not deployed, this service will not start, and selfcheck says so.
 set -euo pipefail
 
-VM="${VM:-azureuser@20.189.126.94}"
+VM="${VM:-hostinger}"  # the Hostinger VPS since 2026-12-01 (the Azure VM is retired)
 DEST=/opt/nobridge-ai-access
 AUTOPILOT=/opt/nobridge-pipeline-autopilot
 HERE="$(cd "$(dirname "$0")" && pwd)"

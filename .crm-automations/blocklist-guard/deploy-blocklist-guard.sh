@@ -2,7 +2,7 @@
 # Deploy/refresh the blocklist-guard automation on the CRM VM.
 # Usage: bash deploy-blocklist-guard.sh   (from this directory, workstation side)
 set -euo pipefail
-VM="azureuser@20.189.126.94"
+VM="${VM:-hostinger}"  # the Hostinger VPS since 2026-12-01 (the Azure VM is retired)
 DIR="$(cd "$(dirname "$0")" && pwd)"
 
 scp -o StrictHostKeyChecking=no \

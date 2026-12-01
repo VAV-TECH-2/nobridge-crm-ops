@@ -1,3 +1,6 @@
+# SINCE 2026-12-01 THE LIVE FILE IS deploy/hostinger/app.caddy (same routes, host ports 3400/3410/3420,
+# plus a redacted access log) on the Hostinger VPS. This file is the Azure VM version, kept for history.
+#
 # nobridge.co — UNIFIED (2026-10-01). One origin for the whole system:
 #
 #   app.nobridge.co/          Twenty CRM          127.0.0.1:3000
@@ -33,6 +36,11 @@ app.nobridge.co {
     # AI Access — the CRM connector for Claude (MCP, token in the path) and
     # ChatGPT (Bearer). Its own token auth and its own port; it serves /ai/* itself.
     handle /ai/* {
+        # /ai/status lists token owners, labels and recent request args. It is
+        # meant for the dashboard on 127.0.0.1:3300 only, never the public (2026-12-01).
+        @ai_status path /ai/status /ai/status/*
+        respond @ai_status 404
+
         request_body {
             max_size 1MB
         }

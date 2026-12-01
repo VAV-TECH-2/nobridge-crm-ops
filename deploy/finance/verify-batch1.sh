@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-B='http://127.0.0.1:3100/finance'
+B='http://127.0.0.1:3410/finance'
 echo "=== dashboard overall (expect runway ~= budgetRunway 3.25, not null) ==="
 curl -s "$B/api/dashboard?period=overall"; echo
 echo

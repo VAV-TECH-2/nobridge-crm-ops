@@ -23,9 +23,9 @@ sleep 6
 echo "--- container now points at (masked) ---"
 docker exec nobridge-finance sh -c 'printenv DATABASE_URL' | sed -E 's#(://[^:]+:)[^@]+@#\1<PW>@#'
 echo "--- verify (HTTP) ---"
-printf 'dashboard API : '; curl -s -o /dev/null -w '%{http_code}\n' 'http://127.0.0.1:3100/finance/api/dashboard?period=overall'
-printf 'entries API   : '; curl -s -o /dev/null -w '%{http_code}\n' 'http://127.0.0.1:3100/finance/api/entries?type=recurring'
+printf 'dashboard API : '; curl -s -o /dev/null -w '%{http_code}\n' 'http://127.0.0.1:3410/finance/api/dashboard?period=overall'
+printf 'entries API   : '; curl -s -o /dev/null -w '%{http_code}\n' 'http://127.0.0.1:3410/finance/api/entries?type=recurring'
 echo "--- dashboard data snippet (proves real data from local DB) ---"
-curl -s 'http://127.0.0.1:3100/finance/api/dashboard?period=overall' | head -c 300; echo
+curl -s 'http://127.0.0.1:3410/finance/api/dashboard?period=overall' | head -c 300; echo
 echo "--- finance logs (tail) ---"
 docker logs --tail 10 nobridge-finance

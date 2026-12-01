@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# READ-ONLY: probes the Finance app's own auth via localhost:3100 (bypasses Caddy)
+# READ-ONLY: probes the Finance app's own auth via localhost:3410 (bypasses Caddy)
 # to confirm fail-closed behavior BEFORE removing the Caddy basic-auth gate.
 # No writes (public submit is probed with GET so no rows are created).
-B="${1:-http://127.0.0.1:3100}"
+B="${1:-http://127.0.0.1:3410}"
 echo "base: $B"
 probe() { printf '  %-48s -> %s\n' "$2" "$(curl -s -o /dev/null -w '%{http_code}' "$B$1")"; }
 echo "== pages (no session) =="

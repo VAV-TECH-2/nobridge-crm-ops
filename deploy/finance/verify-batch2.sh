@@ -17,7 +17,7 @@ docker logs twenty-server-1 --since 10m 2>&1 | grep -iE 'error|fatal|unhandled' 
 echo; echo "===== Finance gate + endpoints ====="
 echo -n "  /finance (no auth, 401): "; curl -s -o /dev/null -w '%{http_code}\n' https://fin.nobridge.co
 echo -n "  /finance (auth,   200): "; curl -s -u "nobridge:${FINANCE_BASIC_AUTH_PW:-retired}" -o /dev/null -w '%{http_code}\n' https://fin.nobridge.co
-B='http://127.0.0.1:3100/finance'
+B='http://127.0.0.1:3410/finance'
 for u in "/api/dashboard?period=overall" "/api/dashboard?period=this_month" "/api/dashboard?period=this_year" "/api/dashboard?period=this_week" "/api/dashboard?period=this_quarter" "/api/dashboard?period=forecast&months=3" "/api/analysis" "/api/analysis?live=true" "/api/entries?type=recurring" "/api/entries?type=onetime" "/api/entries?type=income" "/api/fixed-future-income" "/api/categories" "/api/settings/budget" "/api/settings/ai-key" "/api/settings/exchange-rate"; do
   printf '  %s  %s\n' "$(curl -s -o /dev/null -w '%{http_code}' "$B$u")" "$u"
 done

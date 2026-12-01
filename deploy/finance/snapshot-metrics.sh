@@ -4,7 +4,7 @@
 set -u
 LABEL="${1:-snap}"
 OUT="/home/azureuser/finance/metrics-${LABEL}.txt"
-B="http://127.0.0.1:3100/finance"
+B="http://127.0.0.1:3410/finance"
 : > "$OUT"
 for u in \
   "/api/dashboard?period=overall" \

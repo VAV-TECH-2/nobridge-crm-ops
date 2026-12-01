@@ -1,0 +1,24 @@
+# Runs alongside the Twenty stack. Joins the twenty_default network so twenty-server
+# can POST webhooks to http://nobridge-sales-engine:8080. The loopback port publish
+# below exists ONLY so the host Caddy can proxy /mcp/* (ops MCP connector) — the
+# engine is still not directly reachable from outside the VM.
+services:
+  sales-engine:
+    build: .
+    image: nobridge-sales-engine:latest
+    container_name: nobridge-sales-engine
+    restart: unless-stopped
+    env_file: .env
+    extra_hosts:
+      - "app.nobridge.co:host-gateway"  # reach this box's Caddy, not DNS (2026-12-01)
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./data:/app/data
+    networks:
+      - twenty
+
+networks:
+  twenty:
+    external: true
+    name: twenty_default

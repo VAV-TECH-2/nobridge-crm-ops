@@ -21,7 +21,7 @@ Q 'select rc.name, rc."startDate"::date, min(ac."effectiveDate")::date, count(ac
 echo "=== onetime date span (min|max|count) ==="
 Q 'select min(date)::date, max(date)::date, count(*) from "OneTimeCost";'
 
-B='http://127.0.0.1:3100/finance'
+B='http://127.0.0.1:3410/finance'
 echo; echo "=== functional GET probes (HTTP code  url) ==="
 for u in "/api/dashboard?period=overall" "/api/dashboard?period=this_month" "/api/dashboard?period=this_year" "/api/dashboard?period=this_week" "/api/dashboard?period=this_quarter" "/api/dashboard?period=forecast&months=3" "/api/analysis" "/api/analysis?live=true" "/api/entries?type=recurring" "/api/entries?type=onetime" "/api/entries?type=income" "/api/fixed-future-income" "/api/categories" "/api/settings/budget" "/api/settings/ai-key"; do
   code=$(curl -s -o /dev/null -w '%{http_code}' "$B$u")

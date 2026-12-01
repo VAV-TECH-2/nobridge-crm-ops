@@ -26,7 +26,7 @@ RESULT_FILE = os.path.join(HERE, "last_result.txt")
 
 WORKSPACE_ID = "4997fc5b-3a7a-4b88-9af6-7e97cda53693"
 API_KEY_ID   = "c28fcffa-169a-46b5-9585-e2e209851b0f"   # "Look-Up Integration" -> Admin role
-GQL_URL      = "http://127.0.0.1:3000/graphql"
+GQL_URL      = "http://127.0.0.1:3400/graphql"
 CODE_CAP     = 8000   # max chars of a script mirrored into the Code field
 
 

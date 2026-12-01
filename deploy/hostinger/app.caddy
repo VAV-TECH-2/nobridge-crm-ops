@@ -1,0 +1,87 @@
+# Nobridge CRM (app.nobridge.co): Twenty CRM at /, Finance at /finance, Ops at /ops, AI Access at /ai/.
+# Moved here from the Azure VM vm-twenty-crm (20.189.126.94) on 2026-12-01. Same routes as the CRM
+# repo's deploy/Caddyfile.unified, but with this box's host ports (3000/3100/3200 are GOWA, Sign, Room):
+#
+#   app.nobridge.co/          Twenty CRM          127.0.0.1:3400
+#   app.nobridge.co/finance   Nobridge Finance    127.0.0.1:3410  (Next basePath /finance)
+#   app.nobridge.co/ops       Ops dashboard       127.0.0.1:3420  (prefix stripped here)
+#   app.nobridge.co/ai/       AI Access           127.0.0.1:3300
+#
+# One origin is what gives one sign-in: Finance and Ops read the CRM's own session cookie
+# (tokenPair, path /) and ask Twenty who it belongs to.
+#
+# Validate as the caddy user (root-run validate leaves root-owned log files):
+#   runuser -u caddy -- caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
+app.nobridge.co {
+	encode zstd gzip
+
+	# MCP clients probe OAuth discovery + dynamic client registration before connecting. Twenty
+	# answers these with its OWN OAuth metadata, which makes a client try to sign in through the
+	# CRM and fail. Our connectors (/ai/mcp/<token>, /finance/mcp/<token>) take the token in the
+	# URL, so this host has no OAuth: a bare 404 sends clients straight to the token.
+	@oauth_probe path /.well-known/oauth-authorization-server* /.well-known/oauth-protected-resource* /.well-known/openid-configuration* /register
+	handle @oauth_probe {
+		respond 404
+	}
+
+	# AI Access: the CRM connector for Claude (MCP, token in the path) and ChatGPT (Bearer).
+	handle /ai/* {
+		# /ai/status lists token owners, labels and recent request args. It is meant for the
+		# dashboard on 127.0.0.1:3300 only, never the public (2026-12-01).
+		@ai_status path /ai/status /ai/status/*
+		respond @ai_status 404
+
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy 127.0.0.1:3300
+	}
+
+	# Finance builds with basePath /finance, so it expects the prefix: no strip.
+	@finance path /finance /finance/*
+	handle @finance {
+		reverse_proxy 127.0.0.1:3410
+	}
+
+	# The dashboard page fetches relative api/... URLs, which only resolve under /ops/.
+	redir /ops /ops/ 308
+
+	# The dashboard serves at its root; DASH_BASE_PATH=/ops re-adds the prefix.
+	handle_path /ops/* {
+		reverse_proxy 127.0.0.1:3420
+	}
+
+	handle {
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+
+		@fonts path /fonts/*
+		header @fonts Cache-Control "public, max-age=31536000, immutable"
+
+		@images path /images/*
+		header @images Cache-Control "public, max-age=86400"
+
+		reverse_proxy 127.0.0.1:3400
+	}
+
+	# Access log with the connector tokens taken out: /ai/mcp/<token> and /finance/mcp/<token>
+	# become .../mcp/REDACTED, query strings are dropped, Referer is removed. Authorization and
+	# Cookie headers are redacted by Caddy by default. (Caddy's error log goes to journald.)
+	log {
+		output file /var/log/caddy/app-access.log {
+			roll_size 10MiB
+			roll_keep 5
+		}
+		format filter {
+			request>uri multi_regexp {
+				regexp "^(/(?:ai|finance)/mcp/)[^/?#]+" "${1}REDACTED"
+				regexp "\?.*$" ""
+			}
+			resp_headers>Location multi_regexp {
+				regexp "(/(?:ai|finance)/mcp/)[^/?#]+" "${1}REDACTED"
+				regexp "\?.*$" ""
+			}
+			request>headers>Referer delete
+		}
+	}
+}

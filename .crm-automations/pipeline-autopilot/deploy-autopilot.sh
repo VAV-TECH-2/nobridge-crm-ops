@@ -9,7 +9,7 @@
 # SSH; see the CRM README). Modelled on blocklist-guard/deploy-blocklist-guard.sh.
 set -euo pipefail
 
-VM="${VM:-azureuser@20.189.126.94}"
+VM="${VM:-hostinger}"  # the Hostinger VPS since 2026-12-01 (the Azure VM is retired)
 DEST=/opt/nobridge-pipeline-autopilot
 HERE="$(cd "$(dirname "$0")" && pwd)"
 

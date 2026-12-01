@@ -12,7 +12,7 @@ import os
 import subprocess
 import sys
 
-VM = "azureuser@20.189.126.94"
+VM = "hostinger"  # ssh alias: root@177.202.252.156, the Hostinger VPS (since 2026-12-01)
 SCHEMA = "workspace_4cukon3ltvwq3m1goqws3p4lv"
 MASTER = "3a7817ce-f274-4a2c-b2eb-a43a9506a88f"  # vilca@nobridge.co
 SEED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "domains-seed.txt")

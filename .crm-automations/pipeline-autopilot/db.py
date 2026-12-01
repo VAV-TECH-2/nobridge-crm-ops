@@ -19,7 +19,7 @@ import os
 import subprocess
 
 SCHEMA = "workspace_4cukon3ltvwq3m1goqws3p4lv"
-VM = "azureuser@20.189.126.94"
+VM = "hostinger"  # ssh alias: root@177.202.252.156, the Hostinger VPS (since 2026-12-01)
 CONTAINER = "twenty-db-1"
 
 # Path that only exists on the VM; the same probe twclient uses.
