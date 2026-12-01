@@ -1,4 +1,4 @@
-"""Layer 3 — judgement, via Azure OpenAI gpt-5-mini. Proposes; never writes.
+"""Layer 3 — judgement, via OpenAI gpt-5-mini (direct API; Azure OpenAI until 2026-12-01). Proposes; never writes.
 
 Everything this module returns goes through rules.validate() before it can touch a record. It has no
 CRM credentials and no write path on purpose, the same separation Call Intelligence keeps for its
@@ -9,9 +9,8 @@ model reasons with are the same rules WORKFLOWS.md prints, so editing the spec c
 no code change and there is no second copy to drift. The model is handed each step's `trigger`,
 `condition`, `writes`, `exit` and `owner` prose verbatim, plus the loop parameters those steps cite.
 
-THREE THINGS ABOUT THIS DEPLOYMENT, all learned the hard way by Call Intelligence and repeated here
-rather than rediscovered (Sales Engine VM/src/callintel/extract.ts:129-191):
-  * the auth header is `api-key`, NOT `Authorization: Bearer`
+TWO THINGS ABOUT THIS MODEL, learned the hard way by Call Intelligence and repeated here rather than
+rediscovered (sales-engine src/callintel/extract.ts):
   * the gpt-5 family rejects `max_tokens` and `temperature` outright; it is `max_completion_tokens`
   * finish_reason == "length" is a FAILURE, not a partial answer - a truncated JSON object that
     happens to parse is the most dangerous possible result
@@ -65,29 +64,26 @@ def config():
     global _cfg
     if _cfg:
         return _cfg
-    keys = ["AZURE_OPENAI_ENDPOINT", "AZURE_OPENAI_API_KEY", "AZURE_OPENAI_DEPLOYMENT",
-            "AZURE_OPENAI_API_VERSION"]
+    keys = ["OPENAI_API_KEY", "OPENAI_MODEL", "OPENAI_BASE_URL"]
     cfg = {k: os.environ.get(k) for k in keys}
-    if not (cfg["AZURE_OPENAI_ENDPOINT"] and cfg["AZURE_OPENAI_API_KEY"]):
+    if not cfg["OPENAI_API_KEY"]:
         cfg.update({k: v for k, v in _from_engine_env(keys).items() if v})
-    cfg.setdefault("AZURE_OPENAI_DEPLOYMENT", "gpt-5-mini")
-    cfg["AZURE_OPENAI_DEPLOYMENT"] = cfg.get("AZURE_OPENAI_DEPLOYMENT") or "gpt-5-mini"
-    cfg["AZURE_OPENAI_API_VERSION"] = cfg.get("AZURE_OPENAI_API_VERSION") or "2024-10-21"
-    if not cfg["AZURE_OPENAI_ENDPOINT"] or not cfg["AZURE_OPENAI_API_KEY"]:
-        raise RuntimeError("Azure OpenAI is not configured (endpoint/key missing)")
+    cfg["OPENAI_MODEL"] = cfg.get("OPENAI_MODEL") or "gpt-5-mini"
+    cfg["OPENAI_BASE_URL"] = cfg.get("OPENAI_BASE_URL") or "https://api.openai.com/v1"
+    if not cfg["OPENAI_API_KEY"]:
+        raise RuntimeError("OpenAI is not configured (OPENAI_API_KEY missing)")
     _cfg = cfg
     return _cfg
 
 
 def _url():
     c = config()
-    endpoint = c["AZURE_OPENAI_ENDPOINT"].strip().strip('"\'').rstrip("/")
-    return ("%s/openai/deployments/%s/chat/completions?api-version=%s"
-            % (endpoint, c["AZURE_OPENAI_DEPLOYMENT"], c["AZURE_OPENAI_API_VERSION"]))
+    base = c["OPENAI_BASE_URL"].strip().strip('"\'').rstrip("/")
+    return "%s/chat/completions" % base
 
 
 # ── the response contract ──────────────────────────────────────────────────────────────────────
-# Azure strict json_schema requires every property to appear in `required` and
+# OpenAI strict json_schema requires every property to appear in `required` and
 # additionalProperties:false everywhere. Optionality is expressed with a null type, not by omission.
 SCHEMA = {
     "type": "object",
@@ -337,6 +333,7 @@ def build_messages(side, record, item, ambiguous_boards=None):
 
 def call(messages, retries=3):
     body = {
+        "model": config()["OPENAI_MODEL"],
         "messages": messages,
         "response_format": {"type": "json_schema",
                             "json_schema": {"name": "pipeline_decision", "strict": True,
@@ -349,7 +346,7 @@ def call(messages, retries=3):
     for attempt in range(retries):
         req = urllib.request.Request(
             _url(), data=json.dumps(body).encode(), method="POST",
-            headers={"api-key": c["AZURE_OPENAI_API_KEY"], "content-type": "application/json"})
+            headers={"authorization": "Bearer " + c["OPENAI_API_KEY"], "content-type": "application/json"})
         try:
             with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
                 payload = json.loads(r.read().decode())
@@ -419,9 +416,7 @@ if __name__ == "__main__":
     ap.add_argument("--show-prompt", action="store_true")
     a = ap.parse_args()
     c = config()
-    print("endpoint: %s | deployment: %s | api-version: %s"
-          % (c["AZURE_OPENAI_ENDPOINT"], c["AZURE_OPENAI_DEPLOYMENT"],
-             c["AZURE_OPENAI_API_VERSION"]))
+    print("endpoint: %s | model: %s" % (c["OPENAI_BASE_URL"], c["OPENAI_MODEL"]))
     recs = evidence.records(a.board, record_id=a.record)
     act = evidence.activity(a.board)
     mtg = evidence.meetings(a.board)
