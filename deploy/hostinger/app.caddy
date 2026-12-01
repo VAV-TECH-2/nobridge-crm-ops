@@ -81,6 +81,11 @@ app.nobridge.co {
 				regexp "(/(?:ai|finance)/mcp/)[^/?#]+" "${1}REDACTED"
 				regexp "\?.*$" ""
 			}
+			# Next.js trailing-slash redirects repeat the full URL in a Refresh header too.
+			resp_headers>Refresh multi_regexp {
+				regexp "(/(?:ai|finance)/mcp/)[^/?#;]+" "${1}REDACTED"
+				regexp "\?.*$" ""
+			}
 			request>headers>Referer delete
 		}
 	}
