@@ -214,10 +214,38 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_a):
         pass                      # journald gets what we choose to print, not one line per request
 
+    def handle_one_request(self):
+        # One handler object serves every request on a keep-alive connection: reset per request.
+        self._body_consumed = False
+        super().handle_one_request()
+
     # ── plumbing ──
+    def _discard_unread_body(self):
+        """Keep the keep-alive connection in sync when we answer without reading the body.
+
+        Caddy reuses upstream connections (HTTP/1.1). An early answer (bad token → bare 404, unknown
+        path, body too large) used to leave the request body in the socket, and http.server then
+        parsed those bytes as the next request line: the next caller on that connection got a 501.
+        Small bodies are drained; anything larger closes the connection instead.
+        """
+        if getattr(self, "_body_consumed", False):
+            return
+        self._body_consumed = True
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except (TypeError, ValueError):
+            n = -1
+        if n == 0:
+            return
+        if 0 < n <= MAX_BODY:
+            self.rfile.read(n)
+        else:
+            self.close_connection = True
+
     def _send(self, code, body=b"", ctype="application/json"):
         if isinstance(body, str):
             body = body.encode("utf-8")
+        self._discard_unread_body()
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
@@ -236,10 +264,12 @@ class Handler(BaseHTTPRequestHandler):
     def _body(self):
         n = int(self.headers.get("Content-Length") or 0)
         if n <= 0:
+            self._body_consumed = True
             return None
         if n > MAX_BODY:
-            return "TOO_LARGE"
+            return "TOO_LARGE"          # left unread: _send closes the connection
         raw = self.rfile.read(n)
+        self._body_consumed = True
         try:
             return json.loads(raw.decode("utf-8") or "null")
         except (UnicodeDecodeError, json.JSONDecodeError):
@@ -309,6 +339,7 @@ class Handler(BaseHTTPRequestHandler):
                     auth.principal(m.group(1))
                 except auth.Denied as e:
                     return self._404() if not e.visible else self._json(403, {"error": e.reason})
+                self._discard_unread_body()
                 self.send_response(405)
                 self.send_header("Allow", "POST")
                 self.send_header("Content-Length", "0")
@@ -352,6 +383,7 @@ class Handler(BaseHTTPRequestHandler):
         replies = [r for r in (dispatch(msg, p) for msg in messages) if r is not None]
         if not replies:
             # Notifications only. 202 with no body is what the spec asks for.
+            self._discard_unread_body()
             self.send_response(202)
             self.send_header("Content-Length", "0")
             self.end_headers()
