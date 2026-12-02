@@ -50,6 +50,8 @@ services:
     image: twentycrm/twenty:v2.7.3@sha256:4207fe56527e21c0e0ab6602bb1c6be7d001396001a38a94045291de4abc6da8
     volumes:
       - server-local-data:/app/packages/twenty-server/.local-storage
+      # NOBRIDGE PATCH 2026-12-02: numeric Gmail cursor comparison (see patches/). Remove when upgrading Twenty.
+      - ./patches/messaging-cursor.service.js:/app/packages/twenty-server/dist/modules/messaging/message-import-manager/services/messaging-cursor.service.js:ro
     command: ["yarn", "worker:prod"]
     environment:
       PG_DATABASE_URL: postgres://${PG_DATABASE_USER}:${PG_DATABASE_PASSWORD}@${PG_DATABASE_HOST:-db}:${PG_DATABASE_PORT:-5432}/default
@@ -63,6 +65,8 @@ services:
       IS_MULTIWORKSPACE_ENABLED: "false"
       MESSAGING_PROVIDER_GMAIL_ENABLED: ${MESSAGING_PROVIDER_GMAIL_ENABLED:-true}
       CALENDAR_PROVIDER_GOOGLE_ENABLED: ${CALENDAR_PROVIDER_GOOGLE_ENABLED:-true}
+      # 2026-12-02: 50 full-content message gets = 3,000 Gmail quota units per job (limit 6,000/min/user); default 400 tripped it.
+      MESSAGING_MESSAGES_GET_BATCH_SIZE: "50"
       AUTH_GOOGLE_ENABLED: "true"
       AUTH_GOOGLE_CLIENT_ID: ${AUTH_GOOGLE_CLIENT_ID}
       AUTH_GOOGLE_CLIENT_SECRET: ${AUTH_GOOGLE_CLIENT_SECRET}
